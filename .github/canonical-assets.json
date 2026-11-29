@@ -2,7 +2,7 @@
   "schema": 1,
   "canonical": {
     "repository": "FixPortal/fixportal-agents-skills",
-    "commit": "faaaa4f0ad3c7d3c3dee25eee991e437d66dae2a",
+    "commit": "1458639b2d61fe033706bc6b20a16d5f60e0fb1e",
     "syncedAt": "2026-11-29"
   },
   "assets": [
@@ -183,9 +183,9 @@
     },
     {
       "path": ".github/workflows/review-policy-guard.yml",
-      "sha256": "af1df579bc2f0aa486809cdb5cc95f0748d98c129c796c5f412f75df3b8945d7",
+      "sha256": "5341250ba6e3e7634fabc4fcdcaadafd259f5e23c8fa84f753dfba343e43f269",
       "verbatim": false,
-      "commit": "faaaa4f0ad3c7d3c3dee25eee991e437d66dae2a",
+      "commit": "1458639b2d61fe033706bc6b20a16d5f60e0fb1e",
       "syncedAt": "2026-11-29"
     },
     {
