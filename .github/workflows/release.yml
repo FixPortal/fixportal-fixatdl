@@ -29,15 +29,6 @@ jobs:
         with:
           shellcheck: true
 
-      - name: Assert the tagged commit is reachable from main
-        run: |
-          set -euo pipefail
-          git fetch --no-tags origin main
-          if ! git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
-            echo "::error::Tag '${GITHUB_REF_NAME}' names a commit that is not reachable from main. Only reviewed, merged commits may be released."
-            exit 1
-          fi
-
       # A ref gate on refs/tags/v*.*.* proves the ref's SHAPE, never that the commit was
       # reviewed. `git push origin v1.2.3` puts the tag on whatever commit you name,
       # including one that never opened a PR, and this workflow would then pack, publish
@@ -46,7 +37,6 @@ jobs:
       # reachability instead: it fails closed and is visible in the diff. This workflow
       # is tag-only, so the step needs no `if:` of its own. Public repo, so the fetch
       # needs no token even though checkout ran with persist-credentials: false.
-      # Stronger second gate (reachability plus a merged PR): see AGENTS.md, "Release eligibility".
       - name: Assert the tagged commit is reviewed and reachable from main
         env:
           GH_TOKEN: ${{ github.token }}
@@ -60,6 +50,18 @@ jobs:
           # scripts/test/verify-release-eligibility.sh rather than only asserted from
           # this YAML.
           ./scripts/assert-release-eligibility.sh "$GITHUB_WORKSPACE" "$GITHUB_SHA" FETCH_HEAD
+
+      # Canonical inline reachability assertion (audit-ci contract). The step above is the stronger
+      # gate (AGENTS.md, Release eligibility) and has to stay first: verify-release-flow.py allows no
+      # other executable step before it.
+      - name: Assert the tagged commit is an ancestor of main
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
+            echo "::error::Tag '${GITHUB_REF_NAME}' names a commit that is not reachable from main. Only reviewed, merged commits may be released."
+            exit 1
+          fi
 
       # No dotnet-version: setup-dotnet installs from global.json, the single SDK pin.
       - name: Set up .NET 10
