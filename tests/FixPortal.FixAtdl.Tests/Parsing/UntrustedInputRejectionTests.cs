@@ -77,32 +77,30 @@ public class UntrustedInputRejectionTests
         act.Should().Throw<InvalidFieldValueException>();
     }
 
-    private static string ParameterDocument(string parameterType) =>
-        $$"""
-            <Strategies xmlns="http://www.fixprotocol.org/FIXatdl-1-1/Core"
-                        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-                        strategyIdentifierTag="958">
-              <Strategy name="Test" version="1" wireValue="Test" uiRep="Test"
-                        providerID="DEMO" lclMktTz="Europe/London">
-                <Parameter name="Param" xsi:type="{{parameterType}}" fixTag="999" use="optional" />
-              </Strategy>
-            </Strategies>
-            """;
+    private static string ParameterDocument(string parameterType) => $$"""
+        <Strategies xmlns="http://www.fixprotocol.org/FIXatdl-1-1/Core"
+                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                    strategyIdentifierTag="958">
+          <Strategy name="Test" version="1" wireValue="Test" uiRep="Test"
+                    providerID="DEMO" lclMktTz="Europe/London">
+            <Parameter name="Param" xsi:type="{{parameterType}}" fixTag="999" use="optional" />
+          </Strategy>
+        </Strategies>
+        """;
 
-    private static string ControlDocument(string controlType) =>
-        $$"""
-            <Strategies xmlns="http://www.fixprotocol.org/FIXatdl-1-1/Core"
-                        xmlns:lay="http://www.fixprotocol.org/FIXatdl-1-1/Layout"
-                        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-                        strategyIdentifierTag="958">
-              <Strategy name="Test" version="1" wireValue="Test" uiRep="Test"
-                        providerID="DEMO" lclMktTz="Europe/London">
-                <lay:StrategyLayout>
-                  <lay:StrategyPanel title="Panel">
-                    <lay:Control ID="Control" xsi:type="{{controlType}}" />
-                  </lay:StrategyPanel>
-                </lay:StrategyLayout>
-              </Strategy>
-            </Strategies>
-            """;
+    private static string ControlDocument(string controlType) => $$"""
+        <Strategies xmlns="http://www.fixprotocol.org/FIXatdl-1-1/Core"
+                    xmlns:lay="http://www.fixprotocol.org/FIXatdl-1-1/Layout"
+                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                    strategyIdentifierTag="958">
+          <Strategy name="Test" version="1" wireValue="Test" uiRep="Test"
+                    providerID="DEMO" lclMktTz="Europe/London">
+            <lay:StrategyLayout>
+              <lay:StrategyPanel title="Panel">
+                <lay:Control ID="Control" xsi:type="{{controlType}}" />
+              </lay:StrategyPanel>
+            </lay:StrategyLayout>
+          </Strategy>
+        </Strategies>
+        """;
 }

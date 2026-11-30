@@ -80,55 +80,55 @@ public class ParserDomainExceptionTests
         {
             {
                 """
-                    <?xml version="1.0" encoding="UTF-8"?>
-                    <Strategies xmlns="http://www.fixprotocol.org/FIXatdl-1-1/Core"
-                                xmlns:lay="http://www.fixprotocol.org/FIXatdl-1-1/Layout"
-                                xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-                                strategyIdentifierTag="5001">
-                      <Strategy name="Test" version="1" wireValue="Test" uiRep="Test" providerID="DEMO">
-                        <Parameter name="Price" xsi:type="Float_t" fixTag="notanumber" use="optional"/>
-                        <lay:StrategyLayout>
-                          <lay:StrategyPanel title="Panel" orientation="VERTICAL" collapsible="false" border="Line" />
-                        </lay:StrategyLayout>
-                      </Strategy>
-                    </Strategies>
-                    """,
+                <?xml version="1.0" encoding="UTF-8"?>
+                <Strategies xmlns="http://www.fixprotocol.org/FIXatdl-1-1/Core"
+                            xmlns:lay="http://www.fixprotocol.org/FIXatdl-1-1/Layout"
+                            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                            strategyIdentifierTag="5001">
+                  <Strategy name="Test" version="1" wireValue="Test" uiRep="Test" providerID="DEMO">
+                    <Parameter name="Price" xsi:type="Float_t" fixTag="notanumber" use="optional"/>
+                    <lay:StrategyLayout>
+                      <lay:StrategyPanel title="Panel" orientation="VERTICAL" collapsible="false" border="Line" />
+                    </lay:StrategyLayout>
+                  </Strategy>
+                </Strategies>
+                """,
                 "Parameter"
             },
             {
                 """
-                    <?xml version="1.0" encoding="UTF-8"?>
-                    <Strategies xmlns="http://www.fixprotocol.org/FIXatdl-1-1/Core"
-                                xmlns:lay="http://www.fixprotocol.org/FIXatdl-1-1/Layout"
-                                xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-                                strategyIdentifierTag="5001">
-                      <Strategy name="Test" version="1" wireValue="Test" uiRep="Test" providerID="DEMO">
-                        <Parameter name="Qty" xsi:type="Int_t" fixTag="38" use="required"/>
-                        <lay:StrategyLayout>
-                          <lay:StrategyPanel title="Panel" orientation="VERTICAL" collapsible="notabool" border="Line" />
-                        </lay:StrategyLayout>
-                      </Strategy>
-                    </Strategies>
-                    """,
+                <?xml version="1.0" encoding="UTF-8"?>
+                <Strategies xmlns="http://www.fixprotocol.org/FIXatdl-1-1/Core"
+                            xmlns:lay="http://www.fixprotocol.org/FIXatdl-1-1/Layout"
+                            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                            strategyIdentifierTag="5001">
+                  <Strategy name="Test" version="1" wireValue="Test" uiRep="Test" providerID="DEMO">
+                    <Parameter name="Qty" xsi:type="Int_t" fixTag="38" use="required"/>
+                    <lay:StrategyLayout>
+                      <lay:StrategyPanel title="Panel" orientation="VERTICAL" collapsible="notabool" border="Line" />
+                    </lay:StrategyLayout>
+                  </Strategy>
+                </Strategies>
+                """,
                 "StrategyPanel"
             },
             {
                 """
-                    <?xml version="1.0" encoding="UTF-8"?>
-                    <Strategies xmlns="http://www.fixprotocol.org/FIXatdl-1-1/Core"
-                                xmlns:lay="http://www.fixprotocol.org/FIXatdl-1-1/Layout"
-                                xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-                                strategyIdentifierTag="5001">
-                      <Strategy name="Test" version="1" wireValue="Test" uiRep="Test" providerID="DEMO">
-                        <Parameter name="Qty" xsi:type="Int_t" fixTag="38" use="required"/>
-                        <lay:StrategyLayout>
-                          <lay:StrategyPanel title="Panel" orientation="VERTICAL" collapsible="false" border="Line">
-                            <lay:Control ID="c_Qty" xsi:type="lay:SingleSpinner_t" parameterRef="Qty" increment="notanumber"/>
-                          </lay:StrategyPanel>
-                        </lay:StrategyLayout>
-                      </Strategy>
-                    </Strategies>
-                    """,
+                <?xml version="1.0" encoding="UTF-8"?>
+                <Strategies xmlns="http://www.fixprotocol.org/FIXatdl-1-1/Core"
+                            xmlns:lay="http://www.fixprotocol.org/FIXatdl-1-1/Layout"
+                            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                            strategyIdentifierTag="5001">
+                  <Strategy name="Test" version="1" wireValue="Test" uiRep="Test" providerID="DEMO">
+                    <Parameter name="Qty" xsi:type="Int_t" fixTag="38" use="required"/>
+                    <lay:StrategyLayout>
+                      <lay:StrategyPanel title="Panel" orientation="VERTICAL" collapsible="false" border="Line">
+                        <lay:Control ID="c_Qty" xsi:type="lay:SingleSpinner_t" parameterRef="Qty" increment="notanumber"/>
+                      </lay:StrategyPanel>
+                    </lay:StrategyLayout>
+                  </Strategy>
+                </Strategies>
+                """,
                 "Control"
             },
         };
