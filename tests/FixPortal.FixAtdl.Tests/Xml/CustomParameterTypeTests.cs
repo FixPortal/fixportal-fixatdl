@@ -53,21 +53,20 @@ public class CustomParameterTypeTests
         new("vendorTag", "Value.VendorTag", typeof(string), Required.Optional),
     ];
 
-    private static string StrategyXml(string xsiType, string extraAttribute = "") =>
-        $"""
-            <?xml version="1.0" encoding="UTF-8"?>
-            <Strategies xmlns="http://www.fixprotocol.org/FIXatdl-1-1/Core"
-                        xmlns:lay="http://www.fixprotocol.org/FIXatdl-1-1/Layout"
-                        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-                        strategyIdentifierTag="5001">
-              <Strategy name="Test" version="1" wireValue="Test" uiRep="Test" providerID="DEMO">
-                <Parameter name="X" xsi:type="{xsiType}" fixTag="9999" use="required" {extraAttribute}/>
-                <lay:StrategyLayout>
-                  <lay:StrategyPanel title="Panel" orientation="VERTICAL" collapsible="false" border="Line" />
-                </lay:StrategyLayout>
-              </Strategy>
-            </Strategies>
-            """;
+    private static string StrategyXml(string xsiType, string extraAttribute = "") => $"""
+        <?xml version="1.0" encoding="UTF-8"?>
+        <Strategies xmlns="http://www.fixprotocol.org/FIXatdl-1-1/Core"
+                    xmlns:lay="http://www.fixprotocol.org/FIXatdl-1-1/Layout"
+                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                    strategyIdentifierTag="5001">
+          <Strategy name="Test" version="1" wireValue="Test" uiRep="Test" providerID="DEMO">
+            <Parameter name="X" xsi:type="{xsiType}" fixTag="9999" use="required" {extraAttribute}/>
+            <lay:StrategyLayout>
+              <lay:StrategyPanel title="Panel" orientation="VERTICAL" collapsible="false" border="Line" />
+            </lay:StrategyLayout>
+          </Strategy>
+        </Strategies>
+        """;
 
     private static MemoryStream StreamOf(string xml) => new(Encoding.UTF8.GetBytes(xml));
 
