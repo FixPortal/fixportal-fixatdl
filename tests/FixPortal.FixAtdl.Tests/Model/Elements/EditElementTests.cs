@@ -315,4 +315,37 @@ public class EditElementTests
             .Throw<InconsistentStrategyException>()
             .WithMessage("*both comparison operator and child edits/logicOperator*");
     }
+
+    [Fact]
+    public async Task Edit_t_Resolve_with_comparison_operator_and_no_value_or_field2_throws_naming_the_edit()
+    {
+        var xml = await FixtureFiles.ReadAllTextAsync("Fixtures/twap.xml", TestContext.Current.CancellationToken);
+        var twap = LoadTwap(xml);
+
+        var edit = new Edit_t<IParameter>
+        {
+            Id = "NoOperand",
+            Field = "Participation",
+            Operator = Operator_t.Equal,
+        };
+
+        var act = () => ((IResolvable<Strategy_t, IParameter>)edit).Resolve(twap, twap.Parameters);
+        act.Should()
+            .Throw<InconsistentStrategyException>()
+            .WithMessage("*'NoOperand'*comparison operator but neither 'value' nor 'field2'*");
+    }
+
+    [Theory]
+    [InlineData(Operator_t.Exist)]
+    [InlineData(Operator_t.NotExist)]
+    public async Task Edit_t_Resolve_with_existence_operator_needs_no_operand(Operator_t op)
+    {
+        var xml = await FixtureFiles.ReadAllTextAsync("Fixtures/twap.xml", TestContext.Current.CancellationToken);
+        var twap = LoadTwap(xml);
+
+        var edit = new Edit_t<IParameter> { Field = "Participation", Operator = op };
+
+        var act = () => ((IResolvable<Strategy_t, IParameter>)edit).Resolve(twap, twap.Parameters);
+        act.Should().NotThrow();
+    }
 }

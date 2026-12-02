@@ -3,8 +3,9 @@
 > **Historical record — not current state.** Measured 2026-05-30 at commit
 > `0006205` as the input artefact for the Phase 1 test-hardening plan. The
 > figures below are the *starting* point of that work and have long since been
-> superseded: CI now enforces a 70% line floor on `FixPortal.FixAtdl` via
-> `scripts/assert-coverage-floor.ps1`. Kept as the record of where Phase 1
+> superseded: CI now enforces line floors via `scripts/assert-coverage-floor.ps1`
+> (the current values are the `-MinimumLineRate` arguments in `.github/workflows/ci.yml`;
+> the 65% and 70% floors named below were the earlier ones). Kept as the record of where Phase 1
 > started; do not read it as today's coverage. Commit hashes cited here predate
 > the repository's October 2026 history reset and do not resolve in it.
 
