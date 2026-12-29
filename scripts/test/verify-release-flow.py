@@ -85,7 +85,7 @@ def contract(release, ci, high):
     gate = jobs["gate-coverage"]
     active(gate)
     require("env" not in gate and not any(k in ci for k in ("env", "defaults")), "Unsupported CI execution inheritance")
-    require(ci.get("on", {}).get("pull_request") == {"branches": ["main"]}, "PR checks must reach main")
+    require(ci.get("on", {}).get("pull_request") == {"branches": ["main"], "types": ["opened", "reopened", "synchronize", "edited"]}, "PR checks must reach main")
     require("gate-coverage" in jobs["ci-gate"]["needs"] and jobs["ci-gate"].get("if") == "always()", "Release contracts must gate merge")
     check = step(gate, "Test actual release idempotency and workflow coupling")
     require(check.get("run") == COMMAND and not check.get("env"), "Required job must execute actual release contract")
