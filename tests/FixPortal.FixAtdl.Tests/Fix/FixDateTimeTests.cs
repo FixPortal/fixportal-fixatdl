@@ -221,6 +221,7 @@ public class FixDateTimeTests
         FixDateTime.TryParse("12:00:00", CultureInfo.InvariantCulture, out DateTime result).Should().BeTrue();
 
         result.Should().Be(new DateTime(1, 1, 1, 12, 0, 0, DateTimeKind.Utc));
+        result.Kind.Should().Be(DateTimeKind.Utc);
     }
 
     // The loose fallback keeps the same contract: text with no date of its own is pinned to
@@ -250,7 +251,7 @@ public class FixDateTimeTests
     [InlineData("6/1/2026 4:00 PM", 2026, 6, 1)]
     [InlineData("0001-03-05T16:00:00", 1, 3, 5)]
     [InlineData("0001-01-02T16:00:00", 1, 1, 2)]
-    [InlineData("Monday 1/1/0001 4:00 PM", 1, 1, 1)]
+    [InlineData("Tuesday 1/2/0001 4:00 PM", 1, 1, 2)]
     public void Loose_dated_value_keeps_its_own_date(string value, int year, int month, int day)
     {
         FixDateTime.TryParse(value, CultureInfo.InvariantCulture, out DateTime result).Should().BeTrue();
@@ -260,7 +261,7 @@ public class FixDateTimeTests
     }
 
     // Any other weekday name beside a bare time disagrees with the Monday the text is pinned to,
-    // so it does not parse on any host weekday. It used to parse only on its own weekday.
+    // so it does not parse on any host weekday.
     [Theory]
     [InlineData("Saturday 4:00 PM")]
     [InlineData("Sunday 9:30:00")]

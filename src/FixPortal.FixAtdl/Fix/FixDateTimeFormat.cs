@@ -44,8 +44,7 @@ public static class FixDateTimeFormat
     public static readonly string FixTimeOnlyMinutesWithMinuteOffset = "HH:mmK";
 
     /// <summary>Time only with fractional seconds and no offset. Internal: needed by the time-only
-    /// classification (R04) so a truncated high-precision fraction still matches a format; the public
-    /// parse path reaches the same spellings through its loose fallback.</summary>
+    /// classification (R04) so a truncated high-precision fraction still matches a format.</summary>
     internal static readonly string FixTimeOnlyFractional = "HH:mm:ss.FFFFFFF";
 
     /// <summary>Time only with fractional seconds and an appended bare-hour timezone offset.</summary>

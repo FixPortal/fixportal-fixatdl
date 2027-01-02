@@ -235,8 +235,10 @@ public class Clock_t : InitializableControl<InitValueClock?>
     /// </summary>
     /// <param name="newValue">Either a valid DateTime or null (meaning do not send this value over FIX).
     /// May also contain the FIXatdl '{NULL}' value as a string, a full FIX timestamp (round-tripped as
-    /// UTC), or a date-less time-of-day (e.g. "08:00:00" or "08:00:00-05:00"), which resolves against
-    /// <see cref="LocalMktTz"/> exactly as the same literal would as an initValue.</param>
+    /// UTC), or a date-less time-of-day in a FIX format (e.g. "08:00:00" or "08:00:00-05:00"), which
+    /// resolves against <see cref="LocalMktTz"/> exactly as the same literal would as an initValue. A
+    /// looser date-less spelling (e.g. "8:00 AM") is read as a UTC time of day on the UTC date of
+    /// <see cref="Clock"/>.</param>
     public override void SetValue(object newValue)
     {
         if (newValue is string value)
