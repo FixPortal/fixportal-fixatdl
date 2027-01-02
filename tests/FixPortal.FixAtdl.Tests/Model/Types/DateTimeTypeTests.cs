@@ -1,9 +1,12 @@
+using System.Globalization;
 using FixPortal.FixAtdl.Diagnostics.Exceptions;
+using FixPortal.FixAtdl.Fix;
 using FixPortal.FixAtdl.Model.Controls;
 using FixPortal.FixAtdl.Model.Elements;
 using FixPortal.FixAtdl.Model.Elements.Support;
 using FixPortal.FixAtdl.Model.Enumerations;
 using FixPortal.FixAtdl.Model.Types;
+using FixPortal.FixAtdl.Model.Types.Support;
 using FixPortal.FixAtdl.Utility;
 
 namespace FixPortal.FixAtdl.Tests.Model.Types;
@@ -318,6 +321,86 @@ public class DateTimeTypeTests
         var p = new Parameter_t<TZTimestamp_t>("Ts");
         var act = () => p.WireValue = "notadatetime";
         act.Should().Throw<FixPortal.FixAtdl.Diagnostics.Exceptions.InvalidFieldValueException>();
+    }
+
+    // A rejected wire assignment leaves the earlier value in place, so that value must still
+    // re-emit in its original spelling, and the next accepted value must replace it (judge-only
+    // hypothesis, adversarial review run 20261007T101844Z-N4-model-support). The assignment goes
+    // to the type because Parameter_t.WireValue refuses the null row before the type sees it.
+    [Theory]
+    [InlineData("20060901-08:00:00", null, "20060901-04:39:00-05:00")] // above MaxValue
+    [InlineData(null, "20060901-07:00:00", "20060901-01:39:00-05:00")] // below MinValue
+    [InlineData("08:00:00", null, "20060901-04:39:00-05:00")] // above a time-of-day maximum
+    [InlineData(null, null, null)] // a required parameter refuses a clear
+    public void TZTimestamp_t_keeps_the_original_offset_after_a_rejected_wire_assignment(
+        string? max,
+        string? min,
+        string? rejected
+    )
+    {
+        var p = new Parameter_t<TZTimestamp_t>("Ts") { Use = Use_t.Required };
+        p.Value.MaxValueText = max;
+        p.Value.MinValueText = min;
+        p.WireValue = "20060901-02:39:00-05:00";
+
+        var act = () => p.Value.SetWireValue(p, rejected!);
+
+        act.Should().Throw<InvalidFieldValueException>();
+        p.WireValue.Should().Be("20060901-02:39:00-05:00");
+
+        p.WireValue = "20060901-03:00:00-04:00";
+        p.WireValue.Should().Be("20060901-03:00:00-04:00");
+    }
+
+    [Theory]
+    [InlineData("08:00:00", null, "04:39:00-05:00")] // above MaxValue
+    [InlineData(null, "07:00:00", "01:39:00-05:00")] // below MinValue
+    [InlineData(null, null, null)] // a required parameter refuses a clear
+    public void TZTimeOnly_t_keeps_the_original_offset_after_a_rejected_wire_assignment(
+        string? max,
+        string? min,
+        string? rejected
+    )
+    {
+        var p = new Parameter_t<TZTimeOnly_t>("T") { Use = Use_t.Required };
+        p.Value.MaxValueText = max;
+        p.Value.MinValueText = min;
+        p.WireValue = "02:39:00-05:00";
+
+        var act = () => p.Value.SetWireValue(p, rejected!);
+
+        act.Should().Throw<InvalidFieldValueException>();
+        p.WireValue.Should().Be("02:39:00-05:00");
+
+        p.WireValue = "03:00:00-04:00";
+        p.WireValue.Should().Be("03:00:00-04:00");
+    }
+
+    // A time-of-day constValue parses to the 0001-01-01 sentinel date. A date-bearing type would
+    // emit that date, so the assignment is refused. A time-only type keeps it.
+    [Theory]
+    [InlineData(typeof(UTCTimestamp_t), false)]
+    [InlineData(typeof(UTCDateOnly_t), false)]
+    [InlineData(typeof(LocalMktDate_t), false)]
+    [InlineData(typeof(TZTimestamp_t), false)]
+    [InlineData(typeof(UTCTimeOnly_t), true)]
+    [InlineData(typeof(TZTimeOnly_t), true)]
+    public void Time_of_day_constValue_is_kept_only_by_a_time_only_type(Type type, bool kept)
+    {
+        var value = (DateTimeTypeBase)Activator.CreateInstance(type)!;
+        DateTime timeOfDay = FixDateTime.Parse("16:00:00", CultureInfo.InvariantCulture);
+
+        var act = () => value.ConstValue = timeOfDay;
+
+        if (kept)
+        {
+            act.Should().NotThrow();
+            value.ConstValue.Should().Be(timeOfDay);
+        }
+        else
+        {
+            act.Should().Throw<InvalidFieldValueException>();
+        }
     }
 
     // ──────────────────────────────────────────────────────────────────────────

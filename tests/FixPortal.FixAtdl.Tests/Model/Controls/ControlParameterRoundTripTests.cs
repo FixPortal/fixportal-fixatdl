@@ -6,6 +6,7 @@ using FixPortal.FixAtdl.Model.Elements;
 using FixPortal.FixAtdl.Model.Elements.Support;
 using FixPortal.FixAtdl.Model.Enumerations;
 using FixPortal.FixAtdl.Model.Types;
+using FixPortal.FixAtdl.Model.Types.Support;
 
 namespace FixPortal.FixAtdl.Tests.Model.Controls;
 
@@ -47,6 +48,92 @@ public class ControlParameterRoundTripTests
 
         parameter.SetValueFromControl(control).IsValid.Should().BeTrue();
         parameter.WireValue.Should().Be("1");
+    }
+
+    // Time-of-day text parses to the 0001-01-01 sentinel date. A date-bearing type has no date to
+    // emit for it, so the control path rejects it as the wire path does and the earlier value
+    // stays: a year-1 date must never reach the wire (judge-only hypothesis, adversarial review run
+    // 20261007T101844Z-G4-runtime, whose recipe was a hidden field).
+    [Theory]
+    [InlineData(typeof(UTCTimestamp_t), "20260601-12:00:00", "16:00:00")]
+    [InlineData(typeof(UTCTimestamp_t), "20260601-12:00:00", "16:00")]
+    [InlineData(typeof(UTCTimestamp_t), "20260601-12:00:00", "16:00:00.123")]
+    [InlineData(typeof(UTCTimestamp_t), "20260601-12:00:00", "23:59:60")]
+    [InlineData(typeof(UTCDateOnly_t), "20260601", "16:00:00")]
+    [InlineData(typeof(LocalMktDate_t), "20260601", "16:00:00")]
+    [InlineData(typeof(TZTimestamp_t), "20260601-12:00:00Z", "16:00:00")]
+    [InlineData(typeof(TZTimestamp_t), "20260601-12:00:00Z", "16:00:00-05:00")]
+    public void Text_control_time_of_day_is_rejected_by_a_date_bearing_parameter(Type type, string earlier, string text)
+    {
+        foreach (TextControlBase control in new TextControlBase[] { new TextField_t("tf"), new HiddenField_t("hf") })
+        {
+            var parameter = NewParameter(type);
+            parameter.WireValue = earlier;
+            control.SetValue(text);
+
+            parameter.SetValueFromControl(control).IsValid.Should().BeFalse();
+            parameter.WireValue.Should().Be(earlier);
+
+            var wire = () => parameter.WireValue = text;
+            wire.Should().Throw<FixPortal.FixAtdl.Diagnostics.Exceptions.InvalidFieldValueException>();
+        }
+    }
+
+    // The rejection is for text with no date. Dated text still converts, and so does a literal
+    // 0001-01-01 date, which the wire accepts and which shares its date with the sentinel.
+    [Theory]
+    [InlineData(typeof(UTCTimestamp_t), "20260601-12:00:00")]
+    [InlineData(typeof(UTCDateOnly_t), "20260601")]
+    [InlineData(typeof(LocalMktDate_t), "20260601")]
+    [InlineData(typeof(TZTimestamp_t), "20260601-12:00:00Z")]
+    [InlineData(typeof(UTCTimestamp_t), "00010101-16:00:00")]
+    [InlineData(typeof(UTCDateOnly_t), "00010101")]
+    public void Text_control_dated_text_is_accepted_by_a_date_bearing_parameter(Type type, string text)
+    {
+        var parameter = NewParameter(type);
+        var control = new TextField_t("tf");
+        control.SetValue(text);
+
+        parameter.SetValueFromControl(control).IsValid.Should().BeTrue();
+        parameter.WireValue.Should().Be(text);
+    }
+
+    [Fact]
+    public void Clock_round_trips_a_year_one_date_loaded_from_the_wire()
+    {
+        var parameter = new Parameter_t<UTCDateOnly_t>("D") { WireValue = "00010101" };
+        var control = new Clock_t("c");
+
+        control.SetValueFromParameter(parameter);
+
+        parameter.SetValueFromControl(control).IsValid.Should().BeTrue();
+        parameter.WireValue.Should().Be("00010101");
+    }
+
+    // A time-only type keeps taking time-of-day text. The last row is a type declared outside the
+    // library, which can only be told apart by its format.
+    [Theory]
+    [InlineData(typeof(UTCTimeOnly_t), "16:00:00")]
+    [InlineData(typeof(TZTimeOnly_t), "16:00:00Z")]
+    [InlineData(typeof(ConsumerTimeOnly), "16:00:00")]
+    public void Text_control_time_of_day_is_accepted_by_a_time_only_parameter(Type type, string expectedWire)
+    {
+        var parameter = NewParameter(type);
+        var control = new TextField_t("tf");
+        control.SetValue("16:00:00");
+
+        parameter.SetValueFromControl(control).IsValid.Should().BeTrue();
+        parameter.WireValue.Should().Be(expectedWire);
+    }
+
+    private static IParameter NewParameter(Type type) =>
+        (IParameter)Activator.CreateInstance(typeof(Parameter_t<>).MakeGenericType(type), "P")!;
+
+    private sealed class ConsumerTimeOnly : DateTimeTypeBase
+    {
+        protected override string[] GetDateTimeFormatStrings() => ["HH:mm:ss"];
+
+        protected override string GetHumanReadableTypeName() => "time";
     }
 
     [Theory]

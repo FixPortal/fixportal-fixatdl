@@ -77,7 +77,13 @@ public class TZTimestamp_t : DateTimeTypeBase
     {
         DateTime? parsed = base.ConvertFromWireValueFormat(value);
 
-        WireValueRoundTrip.Capture(value, _formatStrings, parsed, out _originalWireValue, out _parsedUtcValue);
+        // SetWireValue validates after this returns and keeps the earlier value when it rejects this
+        // one. Capture only a value it will commit, so the earlier value keeps its cached spelling.
+        // A null is left out too: a required parameter rejects it.
+        if (parsed is not null && ValidateValue(parsed, isRequired: false).IsValid)
+        {
+            WireValueRoundTrip.Capture(value, _formatStrings, parsed, out _originalWireValue, out _parsedUtcValue);
+        }
 
         return parsed;
     }
