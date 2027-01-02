@@ -400,7 +400,7 @@ public class ClockTimeZoneTests
     public void SetValue_with_a_bare_time_of_day_resolves_in_localMktTz_like_initValue()
     {
         // R14: "08:00:00" via SetValue must resolve exactly as the same literal does as an initValue —
-        // the market's "today" in localMktTz (CEST, UTC+2 -> 06:00Z), not the host's today at 08:00Z.
+        // the market's "today" in localMktTz (CEST, UTC+2 -> 06:00Z), not the clock's UTC date at 08:00Z.
         var clock = new Clock_t("clk")
         {
             LocalMktTz = "Europe/Berlin",
