@@ -29,9 +29,15 @@ retired with the pre-release history.
   time-of-day format from a control, as they already do on the wire, and throw
   `InvalidFieldValueException` when a `constValue` in that format is assigned. Both used to be
   accepted and emitted on the date `0001-01-01`: `16:00:00` for a `UTCTimestamp_t` went out as
-  `00010101-16:00:00`. A `constValue` dated `0001-01-01` is rejected as well. A looser spelling
-  such as `4:00 PM`, in a control or as a `constValue`, is still read as a time on the host's
-  current date.
+  `00010101-16:00:00`. A `constValue` dated `0001-01-01` is rejected as well.
+- `FixDateTime.TryParse` and `FixDateTime.Parse` anchor looser time text with no date, such as
+  `4:00 PM` or `9:30:00`, to `0001-01-01`, as they already do for the FIX time-of-day formats.
+  It used to take the host's current date. So the four date-bearing types above reject that
+  text from a control or as a `constValue`, where they used to emit the host's date: `4:00 PM`
+  for a `UTCTimestamp_t` went out as that day's date at `16:00:00`. Time-only types still
+  accept it. An `Edit` compares it by time of day on the date of the value it is compared with,
+  and `Clock_t` takes its date from the clock the control was given. Text with a month and day
+  but no year, such as `June 1`, still takes the host's current year.
 - A type derived from `DateTimeTypeBase` outside the package is classified as time-only when
   its first format string writes no date part, so a bound set through `MinValueText` or
   `MaxValueText` applies by time of day. It used to be treated as date-bearing.

@@ -134,7 +134,7 @@ public abstract partial class DateTimeTypeBase : AtdlValueType<DateTime>, IContr
     private void SetBound(string text, bool isMax)
     {
         // Bounds accept exact FIX formats only. The loose fallback (used when a user types a time)
-        // would turn "1:00 PM" into an absolute timestamp on the host's current date.
+        // would read "1:00 PM" onto the 0001-01-01 sentinel date, an absolute bound in year 1.
         FixDateTime.NormaliseLeapSecond(text, out bool wasLeapSecond);
         if (!FixDateTime.TryParseExactFix(text, out DateTime parsed))
         {
@@ -398,14 +398,15 @@ public abstract partial class DateTimeTypeBase : AtdlValueType<DateTime>, IContr
     {
         DateTime? converted = value.ToDateTime(hostParameter, CultureInfo.InvariantCulture);
 
-        // Time-of-day text arrives on the 0001-01-01 sentinel date (FixDateTime.TryParse). A
-        // date-bearing type would emit that date, so reject it, as the wire path already does.
+        // Text with no date, in a FIX time-of-day format or a looser one such as "4:00 PM", arrives
+        // on the 0001-01-01 sentinel date (FixDateTime.TryParse). A date-bearing type would emit
+        // that date, so reject it, as the wire path already does.
         // The text test lets a literal 0001-01-01 date through, which the wire accepts.
         if (
             converted?.Date == DateTime.MinValue
             && !IsTimeOnlyType
             && value.ToString(hostParameter) is { } text
-            && FixDateTime.IsTimeOnlyText(text)
+            && FixDateTime.IsDateLessText(text, CultureInfo.InvariantCulture)
         )
         {
             throw ThrowHelper.New<InvalidCastException>(this, ErrorMessages.InvalidDateOrTimeValue, text);

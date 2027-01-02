@@ -64,4 +64,19 @@ public class ClockLoadDateAnchoringTests
             .Should()
             .Be(new DateTime(2026, 1, 16, 8, 0, 0, DateTimeKind.Utc));
     }
+
+    // Loose time text has no date of its own, so the injected clock supplies it, never the host.
+    [Fact]
+    public void Loose_time_text_takes_its_date_from_the_injected_clock()
+    {
+        var clock = new FakeClock(Instant.FromUtc(2026, 1, 15, 9, 0, 0));
+        var control = new Clock_t("clk") { Clock = clock };
+
+        control.SetValue("4:00 PM");
+
+        control
+            .ToDateTime(null!, CultureInfo.InvariantCulture)
+            .Should()
+            .Be(new DateTime(2026, 1, 15, 16, 0, 0, DateTimeKind.Utc));
+    }
 }

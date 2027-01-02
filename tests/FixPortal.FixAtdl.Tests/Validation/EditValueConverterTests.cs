@@ -188,12 +188,16 @@ public class EditValueConverterTests
         result.Should().Be(new DateTime(1, 1, 1, 9, 30, 0, DateTimeKind.Utc));
     }
 
-    [Fact]
-    public void Converts_time_only_value_to_datetime_prototype_date()
+    // Text with no date of its own compares on the prototype's date, in a FIX format or a loose one.
+    [Theory]
+    [InlineData("09:30:00")]
+    [InlineData("9:30:00")]
+    [InlineData("9:30 AM")]
+    public void Converts_time_only_value_to_datetime_prototype_date(string value)
     {
         IComparable result = EditValueConverter.ConvertToComparableType(
             new DateTime(2026, 1, 15, 8, 0, 0, DateTimeKind.Utc),
-            "09:30:00"
+            value
         );
 
         result.Should().Be(new DateTime(2026, 1, 15, 9, 30, 0, DateTimeKind.Utc));

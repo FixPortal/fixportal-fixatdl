@@ -222,4 +222,31 @@ public class FixDateTimeTests
 
         result.Should().Be(new DateTime(1, 1, 1, 12, 0, 0, DateTimeKind.Utc));
     }
+
+    // The loose fallback keeps the same contract: text with no date of its own is pinned to
+    // 0001-01-01 and never takes the host's current date. The offset rows cross midnight in UTC.
+    [Theory]
+    [InlineData("4:00 PM", 16, 0)]
+    [InlineData("9:30:00", 9, 30)]
+    [InlineData("16:00:00z", 16, 0)]
+    [InlineData("11:00 PM -05:00", 4, 0)]
+    [InlineData("1:00 AM +05:00", 20, 0)]
+    public void Loose_time_only_value_is_anchored_to_the_same_fixed_date(string value, int hour, int minute)
+    {
+        FixDateTime.TryParse(value, CultureInfo.InvariantCulture, out DateTime result).Should().BeTrue();
+
+        result.Should().Be(new DateTime(1, 1, 1, hour, minute, 0, DateTimeKind.Utc));
+    }
+
+    // Loose text that carries its own date keeps it, a year-1 date included.
+    [Theory]
+    [InlineData("2026-06-01T16:00:00", 2026, 6, 1)]
+    [InlineData("6/1/2026 4:00 PM", 2026, 6, 1)]
+    [InlineData("0001-03-05T16:00:00", 1, 3, 5)]
+    public void Loose_dated_value_keeps_its_own_date(string value, int year, int month, int day)
+    {
+        FixDateTime.TryParse(value, CultureInfo.InvariantCulture, out DateTime result).Should().BeTrue();
+
+        result.Should().Be(new DateTime(year, month, day, 16, 0, 0, DateTimeKind.Utc));
+    }
 }

@@ -155,7 +155,7 @@ public static class EditValueConverter
                 normalised.Kind
             ).AddTicks(normalised.Ticks % TimeSpan.TicksPerMillisecond);
         }
-        else if (FixDateTime.IsTimeOnlyText(value))
+        else if (FixDateTime.IsDateLessText(value, CultureInfo.InvariantCulture))
         {
             // LHS is datetime, but RHS is time-only.
             // If RHS is date-less, it represents a time-of-day comparison on the same date as LHS.

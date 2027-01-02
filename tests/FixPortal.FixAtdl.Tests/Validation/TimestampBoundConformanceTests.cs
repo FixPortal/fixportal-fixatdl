@@ -278,7 +278,7 @@ public class TimestampBoundConformanceTests
     public void Non_fix_bound_is_rejected(string maxText)
     {
         // Bounds accept exact FIX formats only. A loose spelling such as "1:00 PM" would otherwise
-        // become an absolute timestamp on the host's current date.
+        // become an absolute bound on the 0001-01-01 sentinel date.
         var act = () => Param(minText: null, maxText: maxText);
 
         act.Should().Throw<InvalidFieldValueException>();

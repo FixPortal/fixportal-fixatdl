@@ -53,7 +53,8 @@ public class ControlParameterRoundTripTests
     // Time-of-day text parses to the 0001-01-01 sentinel date. A date-bearing type has no date to
     // emit for it, so the control path rejects it as the wire path does and the earlier value
     // stays: a year-1 date must never reach the wire (judge-only hypothesis, adversarial review run
-    // 20261007T101844Z-G4-runtime, whose recipe was a hidden field).
+    // 20261007T101844Z-G4-runtime, whose recipe was a hidden field). The last rows are loose
+    // spellings, which must not take the host's current date either.
     [Theory]
     [InlineData(typeof(UTCTimestamp_t), "20260601-12:00:00", "16:00:00")]
     [InlineData(typeof(UTCTimestamp_t), "20260601-12:00:00", "16:00")]
@@ -64,6 +65,13 @@ public class ControlParameterRoundTripTests
     [InlineData(typeof(TZTimestamp_t), "20260601-12:00:00Z", "16:00:00")]
     [InlineData(typeof(TZTimestamp_t), "20260601-12:00:00Z", "16:00:00-05:00")]
     [InlineData(typeof(TZTimestamp_t), "20260601-12:00:00Z", "23:30:00-05:00")] // next day in UTC
+    [InlineData(typeof(UTCTimestamp_t), "20260601-12:00:00", "4:00 PM")]
+    [InlineData(typeof(UTCTimestamp_t), "20260601-12:00:00", "9:30:00")]
+    [InlineData(typeof(UTCTimestamp_t), "20260601-12:00:00", "16:00:00z")]
+    [InlineData(typeof(UTCDateOnly_t), "20260601", "4:00 PM")]
+    [InlineData(typeof(LocalMktDate_t), "20260601", "4:00 PM")]
+    [InlineData(typeof(TZTimestamp_t), "20260601-12:00:00Z", "4:00 PM")]
+    [InlineData(typeof(TZTimestamp_t), "20260601-12:00:00Z", "11:00 PM -05:00")] // next day in UTC
     public void Text_control_time_of_day_is_rejected_by_a_date_bearing_parameter(Type type, string earlier, string text)
     {
         TextControlBase[] controls = [new TextField_t("tf"), new HiddenField_t("hf"), new Label_t("lb")];
@@ -98,6 +106,28 @@ public class ControlParameterRoundTripTests
 
         parameter.SetValueFromControl(control).IsValid.Should().BeTrue();
         parameter.WireValue.Should().Be(text);
+    }
+
+    // Loose text still converts where no date is needed or the text gives one: a time-only type
+    // takes the time of day, and dated loose text keeps its date, a year-1 date included.
+    [Theory]
+    [InlineData(typeof(UTCTimeOnly_t), "4:00 PM", "16:00:00")]
+    [InlineData(typeof(TZTimeOnly_t), "4:00 PM", "16:00:00Z")]
+    [InlineData(typeof(UTCTimestamp_t), "2026-06-01T16:00:00", "20260601-16:00:00")]
+    [InlineData(typeof(UTCTimestamp_t), "6/1/2026 4:00 PM", "20260601-16:00:00")]
+    [InlineData(typeof(UTCTimestamp_t), "0001-01-01T16:00:00", "00010101-16:00:00")]
+    public void Text_control_loose_text_is_accepted_when_it_needs_no_date_or_gives_one(
+        Type type,
+        string text,
+        string expectedWire
+    )
+    {
+        var parameter = NewParameter(type);
+        var control = new TextField_t("tf");
+        control.SetValue(text);
+
+        parameter.SetValueFromControl(control).IsValid.Should().BeTrue();
+        parameter.WireValue.Should().Be(expectedWire);
     }
 
     [Fact]
