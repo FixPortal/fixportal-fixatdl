@@ -40,18 +40,25 @@ public class StrategiesReaderBoundaryTests
         </Strategies>
         """;
 
-    // A time-of-day constValue has no date for a timestamp to emit, so the file is refused at
-    // load. The last row is the xs:dateTime spelling the FIXatdl schema gives the attribute.
+    // A time-of-day constValue has no date for a date-bearing type to emit, so the file is refused
+    // at load; a time-only type keeps it. The fourth row is the xs:dateTime spelling the FIXatdl
+    // schema gives the attribute.
     [Theory]
-    [InlineData("16:00:00", null)]
-    [InlineData("4:00 PM", null)]
-    [InlineData("20260601-16:00:00", "20260601-16:00:00")]
-    [InlineData("2026-06-01T16:00:00", "20260601-16:00:00")]
-    public void Load_accepts_a_timestamp_constValue_only_when_it_carries_a_date(string constValue, string? wire)
+    [InlineData("UTCTimestamp_t", "16:00:00", null)]
+    [InlineData("UTCTimestamp_t", "4:00 PM", null)]
+    [InlineData("UTCTimestamp_t", "20260601-16:00:00", "20260601-16:00:00")]
+    [InlineData("UTCTimestamp_t", "2026-06-01T16:00:00", "20260601-16:00:00")]
+    [InlineData("UTCTimestamp_t", "Monday 11:00 PM -05:00", null)] // weekday of 0001-01-01, next day in UTC
+    [InlineData("UTCDateOnly_t", "4:00 PM", null)]
+    [InlineData("LocalMktDate_t", "4:00 PM", null)]
+    [InlineData("TZTimestamp_t", "4:00 PM", null)]
+    [InlineData("UTCTimeOnly_t", "4:00 PM", "16:00:00")]
+    [InlineData("TZTimeOnly_t", "4:00 PM", "16:00:00Z")]
+    public void Load_accepts_a_constValue_only_when_its_type_can_emit_it(string type, string constValue, string? wire)
     {
         string xml = StrategiesXml.Replace(
             "<lay:StrategyLayout>",
-            $"""<Parameter name="T" xsi:type="UTCTimestamp_t" fixTag="9001" constValue="{constValue}"/><lay:StrategyLayout>""",
+            $"""<Parameter name="T" xsi:type="{type}" fixTag="9001" constValue="{constValue}"/><lay:StrategyLayout>""",
             StringComparison.Ordinal
         );
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(xml));

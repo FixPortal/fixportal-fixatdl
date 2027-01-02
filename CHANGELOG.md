@@ -35,9 +35,12 @@ retired with the pre-release history.
   It used to take the host's current date. So the four date-bearing types above reject that
   text from a control or as a `constValue`, where they used to emit the host's date: `4:00 PM`
   for a `UTCTimestamp_t` went out as that day's date at `16:00:00`. Time-only types still
-  accept it. An `Edit` compares it by time of day on the date of the value it is compared with,
-  and `Clock_t` takes its date from the clock the control was given. Text with a month and day
-  but no year, such as `June 1`, still takes the host's current year.
+  accept it. An `Edit` compares it by time of day on the date of the value it is compared with.
+  `Clock_t` puts it on the UTC date of the clock the control was given, so a time with an
+  offset that crosses midnight in UTC, such as `11:00 PM -05:00`, lands a day away from where
+  it did. Time text beside a weekday name used to parse only on that weekday: `Monday`, the
+  weekday of `0001-01-01`, is now read as text with no date, and any other weekday name no
+  longer parses. A date with no year can still take the host's current year, as `June 1` does.
 - A type derived from `DateTimeTypeBase` outside the package is classified as time-only when
   its first format string writes no date part, so a bound set through `MinValueText` or
   `MaxValueText` applies by time of day. It used to be treated as date-bearing.

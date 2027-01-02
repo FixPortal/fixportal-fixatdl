@@ -65,18 +65,31 @@ public class ClockLoadDateAnchoringTests
             .Be(new DateTime(2026, 1, 16, 8, 0, 0, DateTimeKind.Utc));
     }
 
-    // Loose time text has no date of its own, so the injected clock supplies it, never the host.
-    [Fact]
-    public void Loose_time_text_takes_its_date_from_the_injected_clock()
+    // Loose time text has no date of its own, so the injected clock supplies the UTC date, never
+    // the host, whether the text is set on the control or loaded from a FIX field. A time with an
+    // offset keeps its UTC time of day on that date, as a time-only parameter value does.
+    [Theory]
+    [InlineData("4:00 PM", 16)]
+    [InlineData("11:00 PM -05:00", 4)]
+    [InlineData("1:00 AM +05:00", 20)]
+    public void Loose_time_text_takes_its_date_from_the_injected_clock(string text, int utcHour)
     {
         var clock = new FakeClock(Instant.FromUtc(2026, 1, 15, 9, 0, 0));
-        var control = new Clock_t("clk") { Clock = clock };
+        var set = new Clock_t("set") { Clock = clock };
+        var loaded = new Clock_t("loaded")
+        {
+            Clock = clock,
+            InitPolicy = FixPortal.FixAtdl.Model.Enumerations.InitPolicy_t.UseFixField,
+            InitFixField = "9500",
+        };
+        var initial = Substitute.For<IInitialFixValueProvider>();
+        initial.InputFixValues.Returns(new FixTagValuesCollection { { 9500, text } });
 
-        control.SetValue("4:00 PM");
+        set.SetValue(text);
+        loaded.LoadInitValue(new FixFieldValueProvider(initial, null));
 
-        control
-            .ToDateTime(null!, CultureInfo.InvariantCulture)
-            .Should()
-            .Be(new DateTime(2026, 1, 15, 16, 0, 0, DateTimeKind.Utc));
+        var expected = new DateTime(2026, 1, 15, utcHour, 0, 0, DateTimeKind.Utc);
+        set.ToDateTime(null!, CultureInfo.InvariantCulture).Should().Be(expected);
+        loaded.ToDateTime(null!, CultureInfo.InvariantCulture).Should().Be(expected);
     }
 }

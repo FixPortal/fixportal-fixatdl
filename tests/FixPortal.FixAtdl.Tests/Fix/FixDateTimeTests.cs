@@ -224,18 +224,24 @@ public class FixDateTimeTests
     }
 
     // The loose fallback keeps the same contract: text with no date of its own is pinned to
-    // 0001-01-01 and never takes the host's current date. The offset rows cross midnight in UTC.
+    // 0001-01-01 and never takes the host's current date. The offset rows cross midnight in UTC,
+    // and the leap second rolls to midnight before the date is pinned. 0001-01-01 is a Monday, so
+    // the fallback reads "Monday" beside a bare time on every host weekday.
     [Theory]
     [InlineData("4:00 PM", 16, 0)]
     [InlineData("9:30:00", 9, 30)]
     [InlineData("16:00:00z", 16, 0)]
     [InlineData("11:00 PM -05:00", 4, 0)]
     [InlineData("1:00 AM +05:00", 20, 0)]
+    [InlineData("23:59:60z", 0, 0)]
+    [InlineData("Monday 4:00 PM", 16, 0)]
+    [InlineData("Mon 11:00 PM -05:00", 4, 0)]
     public void Loose_time_only_value_is_anchored_to_the_same_fixed_date(string value, int hour, int minute)
     {
         FixDateTime.TryParse(value, CultureInfo.InvariantCulture, out DateTime result).Should().BeTrue();
 
         result.Should().Be(new DateTime(1, 1, 1, hour, minute, 0, DateTimeKind.Utc));
+        result.Kind.Should().Be(DateTimeKind.Utc);
     }
 
     // Loose text that carries its own date keeps it, a year-1 date included.
@@ -243,10 +249,24 @@ public class FixDateTimeTests
     [InlineData("2026-06-01T16:00:00", 2026, 6, 1)]
     [InlineData("6/1/2026 4:00 PM", 2026, 6, 1)]
     [InlineData("0001-03-05T16:00:00", 1, 3, 5)]
+    [InlineData("0001-01-02T16:00:00", 1, 1, 2)]
+    [InlineData("Monday 1/1/0001 4:00 PM", 1, 1, 1)]
     public void Loose_dated_value_keeps_its_own_date(string value, int year, int month, int day)
     {
         FixDateTime.TryParse(value, CultureInfo.InvariantCulture, out DateTime result).Should().BeTrue();
 
         result.Should().Be(new DateTime(year, month, day, 16, 0, 0, DateTimeKind.Utc));
+        result.Kind.Should().Be(DateTimeKind.Utc);
+    }
+
+    // Any other weekday name beside a bare time disagrees with the Monday the text is pinned to,
+    // so it does not parse on any host weekday. It used to parse only on its own weekday.
+    [Theory]
+    [InlineData("Saturday 4:00 PM")]
+    [InlineData("Sunday 9:30:00")]
+    [InlineData("Tuesday 4:00 PM")]
+    public void Loose_time_beside_a_weekday_other_than_monday_is_rejected(string value)
+    {
+        FixDateTime.TryParse(value, CultureInfo.InvariantCulture, out _).Should().BeFalse();
     }
 }

@@ -124,7 +124,8 @@ public static partial class FixDateTime
         // locale parse for non-FIX input. Exact-first avoids a locale-dependent loose parse silently winning
         // over a valid FIX format.
         // Apply the SAME styles to both the exact-FIX-format path and the loose fallback so that a value
-        // only the fallback can parse still yields a canonical Kind=Utc result.
+        // only the fallback can parse still yields a canonical Kind=Utc result. The fallback adds
+        // NoCurrentDateDefault, which changes the default date and not the Kind.
 
         // A null (reachable via a programmatically stored null in FixTagValuesCollection) or empty
         // value is simply not parseable; a Try method must not throw.
@@ -154,19 +155,21 @@ public static partial class FixDateTime
         // culture-fixed: resolving the format's ':' as a culture-sensitive time separator would reject
         // valid FIX timestamps under a culture whose TimeSeparator is not ':' (e.g. fi-FI uses '.').
         // NoCurrentDateDefault keeps the host clock out of text with no date at all.
-        // shortcut: a date with no year ("June 1") still takes the host's current year, which
-        // DateTime.TryParse cannot switch off; parse those spellings explicitly if that matters.
+        // shortcut: a date with no year can still take the host's current year ("June 1" does),
+        // which DateTime.TryParse cannot switch off; parse those spellings explicitly if that matters.
         if (!DateTime.TryParse(parseValue, provider, CanonicalStyles | DateTimeStyles.NoCurrentDateDefault, out result))
         {
             return false;
         }
 
-        // Text with no date lands in year 1 above and on the host's date without the flag. A
-        // literal year-1 date parses the same both ways, so it keeps its date.
+        // Only a literal year-1 date also lands in year 1 without the flag, and it keeps its date.
+        // Text with no date lands on the host's date there, or fails: "Monday 4:00 PM" parses
+        // above because 0001-01-01 is a Monday, and without the flag only on a Monday.
         looseDateLess =
             result.Year == 1
-            && DateTime.TryParse(parseValue, provider, CanonicalStyles, out DateTime hostDated)
-            && hostDated.Year != 1;
+            && !(
+                DateTime.TryParse(parseValue, provider, CanonicalStyles, out DateTime hostDated) && hostDated.Year == 1
+            );
 
         return ApplyPostParseAdjustments(looseDateLess, wasLeapSecond, ref result);
     }
@@ -212,8 +215,8 @@ public static partial class FixDateTime
     // Roll a declared leap second forward before re-anchoring a time-only value. Pinning the date
     // first made "23:59:60" land on 0001-01-02 00:00:00; the wire path then re-anchored that midnight
     // to 0001-01-01, so the two paths disagreed. A date-less value otherwise takes its date from the
-    // host clock (and AdjustToUniversal can roll it across midnight), so the re-anchor still pins the
-    // rolled time-of-day to 0001-01-01 with Kind=Utc.
+    // host clock on the exact path, and on either path AdjustToUniversal can roll it across midnight,
+    // so the re-anchor still pins the rolled time-of-day to 0001-01-01 with Kind=Utc.
     private static bool ApplyPostParseAdjustments(bool isDateLess, bool wasLeapSecond, ref DateTime result)
     {
         if (wasLeapSecond)

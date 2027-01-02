@@ -72,6 +72,9 @@ public class ControlParameterRoundTripTests
     [InlineData(typeof(LocalMktDate_t), "20260601", "4:00 PM")]
     [InlineData(typeof(TZTimestamp_t), "20260601-12:00:00Z", "4:00 PM")]
     [InlineData(typeof(TZTimestamp_t), "20260601-12:00:00Z", "11:00 PM -05:00")] // next day in UTC
+    [InlineData(typeof(UTCTimestamp_t), "20260601-12:00:00", "Monday 4:00 PM")] // weekday of 0001-01-01
+    [InlineData(typeof(UTCDateOnly_t), "20260601", "Monday 4:00 PM")]
+    [InlineData(typeof(TZTimestamp_t), "20260601-12:00:00Z", "Monday 11:00 PM -05:00")]
     public void Text_control_time_of_day_is_rejected_by_a_date_bearing_parameter(Type type, string earlier, string text)
     {
         TextControlBase[] controls = [new TextField_t("tf"), new HiddenField_t("hf"), new Label_t("lb")];
