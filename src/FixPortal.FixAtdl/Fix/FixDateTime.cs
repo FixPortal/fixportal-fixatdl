@@ -98,8 +98,26 @@ public static partial class FixDateTime
     /// culture-fixed; <paramref name="provider"/> applies only to the loose fallback parse of non-FIX
     /// input. A date-less (time-of-day-only) input is anchored to 0001-01-01 with Kind=Utc rather than
     /// to the host's current date, so the result is deterministic and host-timezone-independent.</remarks>
-    public static bool TryParse(string? value, IFormatProvider provider, out DateTime result)
+    public static bool TryParse(string? value, IFormatProvider provider, out DateTime result) =>
+        TryParseCore(value, provider, out result, out _);
+
+    /// <summary>
+    /// Classifies the supplied text as carrying no date of its own: a FIX time-only value
+    /// (<see cref="IsTimeOnlyText"/>), or looser time text such as <c>4:00 PM</c> that only the
+    /// fallback parse reads.
+    /// </summary>
+    internal static bool IsDateLessText(string text, IFormatProvider provider) =>
+        IsTimeOnlyText(text) || TryParseCore(text, provider, out _, out bool looseDateLess) && looseDateLess;
+
+    private static bool TryParseCore(
+        string? value,
+        IFormatProvider provider,
+        out DateTime result,
+        out bool looseDateLess
+    )
     {
+        looseDateLess = false;
+
         // Try the exact FIX formats first (with AssumeUniversal so an offset-less value is treated as UTC
         // rather than host-local, plus AdjustToUniversal so the result is canonically Kind=Utc — independent
         // of the host offset — aligning with the UTC-family WireParseStyles). Only fall back to a loose
@@ -135,17 +153,27 @@ public static partial class FixDateTime
         // The caller's provider applies only to this loose fallback. The exact path above is
         // culture-fixed: resolving the format's ':' as a culture-sensitive time separator would reject
         // valid FIX timestamps under a culture whose TimeSeparator is not ':' (e.g. fi-FI uses '.').
-        if (!DateTime.TryParse(parseValue, provider, CanonicalStyles, out result))
+        // NoCurrentDateDefault keeps the host clock out of text with no date at all.
+        // shortcut: a date with no year ("June 1") still takes the host's current year, which
+        // DateTime.TryParse cannot switch off; parse those spellings explicitly if that matters.
+        if (!DateTime.TryParse(parseValue, provider, CanonicalStyles | DateTimeStyles.NoCurrentDateDefault, out result))
         {
             return false;
         }
 
-        return ApplyPostParseAdjustments(value, wasLeapSecond, ref result);
+        // Text with no date lands in year 1 above and on the host's date without the flag. A
+        // literal year-1 date parses the same both ways, so it keeps its date.
+        looseDateLess =
+            result.Year == 1
+            && DateTime.TryParse(parseValue, provider, CanonicalStyles, out DateTime hostDated)
+            && hostDated.Year != 1;
+
+        return ApplyPostParseAdjustments(looseDateLess, wasLeapSecond, ref result);
     }
 
     /// <summary>
     /// Parses <paramref name="value"/> against the exact FIX formats only. Bounds use this so a loose
-    /// spelling such as <c>1:00 PM</c> cannot become an absolute timestamp on the host's current date.
+    /// spelling such as <c>1:00 PM</c> is refused rather than read by the fallback parse.
     /// </summary>
     internal static bool TryParseExactFix(string? value, out DateTime result)
     {
@@ -176,7 +204,7 @@ public static partial class FixDateTime
             return ExactParseStatus.NotExact;
         }
 
-        return ApplyPostParseAdjustments(value, wasLeapSecond, ref result)
+        return ApplyPostParseAdjustments(IsTimeOnlyText(value), wasLeapSecond, ref result)
             ? ExactParseStatus.Parsed
             : ExactParseStatus.Rejected;
     }
@@ -186,7 +214,7 @@ public static partial class FixDateTime
     // to 0001-01-01, so the two paths disagreed. A date-less value otherwise takes its date from the
     // host clock (and AdjustToUniversal can roll it across midnight), so the re-anchor still pins the
     // rolled time-of-day to 0001-01-01 with Kind=Utc.
-    private static bool ApplyPostParseAdjustments(string original, bool wasLeapSecond, ref DateTime result)
+    private static bool ApplyPostParseAdjustments(bool isDateLess, bool wasLeapSecond, ref DateTime result)
     {
         if (wasLeapSecond)
         {
@@ -201,7 +229,7 @@ public static partial class FixDateTime
             result = result.AddSeconds(1);
         }
 
-        if (IsTimeOnlyText(original))
+        if (isDateLess)
         {
             result = new DateTime(1, 1, 1, 0, 0, 0, DateTimeKind.Utc).Add(result.TimeOfDay);
         }

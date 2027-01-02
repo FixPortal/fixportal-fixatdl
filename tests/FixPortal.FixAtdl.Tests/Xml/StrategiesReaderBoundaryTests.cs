@@ -44,6 +44,7 @@ public class StrategiesReaderBoundaryTests
     // load. The last row is the xs:dateTime spelling the FIXatdl schema gives the attribute.
     [Theory]
     [InlineData("16:00:00", null)]
+    [InlineData("4:00 PM", null)]
     [InlineData("20260601-16:00:00", "20260601-16:00:00")]
     [InlineData("2026-06-01T16:00:00", "20260601-16:00:00")]
     public void Load_accepts_a_timestamp_constValue_only_when_it_carries_a_date(string constValue, string? wire)
