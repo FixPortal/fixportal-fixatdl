@@ -429,7 +429,7 @@ public abstract partial class DateTimeTypeBase : AtdlValueType<DateTime>, IContr
             throw ThrowHelper.New<InvalidFieldValueException>(
                 this,
                 ErrorMessages.InvalidDateOrTimeValue,
-                ConvertToWireValueFormat(value)
+                value.Value.ToString("s", CultureInfo.InvariantCulture)
             );
         }
 

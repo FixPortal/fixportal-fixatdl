@@ -33,8 +33,8 @@ retired with the pre-release history.
   such as `4:00 PM`, in a control or as a `constValue`, is still read as a time on the host's
   current date.
 - A type derived from `DateTimeTypeBase` outside the package is classified as time-only when
-  its first format string writes no date part, so its `minValue` and `maxValue` apply by time
-  of day. It used to be treated as date-bearing.
+  its first format string writes no date part, so a bound set through `MinValueText` or
+  `MaxValueText` applies by time of day. It used to be treated as date-bearing.
 
 ## [1.4.0] — 2026-10-07
 

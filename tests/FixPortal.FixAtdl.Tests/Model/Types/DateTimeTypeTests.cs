@@ -401,7 +401,7 @@ public class DateTimeTypeTests
         }
         else
         {
-            act.Should().Throw<InvalidFieldValueException>().WithMessage("*'00010101*");
+            act.Should().Throw<InvalidFieldValueException>().WithMessage("*'0001-01-01T16:00:00'*");
         }
     }
 
