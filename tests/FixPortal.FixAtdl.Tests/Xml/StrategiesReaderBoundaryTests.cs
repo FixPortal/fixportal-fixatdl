@@ -40,6 +40,33 @@ public class StrategiesReaderBoundaryTests
         </Strategies>
         """;
 
+    // A time-of-day constValue has no date for a timestamp to emit, so the file is refused at
+    // load. The last row is the xs:dateTime spelling the FIXatdl schema gives the attribute.
+    [Theory]
+    [InlineData("16:00:00", null)]
+    [InlineData("20260601-16:00:00", "20260601-16:00:00")]
+    [InlineData("2026-06-01T16:00:00", "20260601-16:00:00")]
+    public void Load_accepts_a_timestamp_constValue_only_when_it_carries_a_date(string constValue, string? wire)
+    {
+        string xml = StrategiesXml.Replace(
+            "<lay:StrategyLayout>",
+            $"""<Parameter name="T" xsi:type="UTCTimestamp_t" fixTag="9001" constValue="{constValue}"/><lay:StrategyLayout>""",
+            StringComparison.Ordinal
+        );
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(xml));
+
+        var act = () => new StrategiesReader().Load(stream).Strategies[0].Parameters["T"].WireValue;
+
+        if (wire is null)
+        {
+            act.Should().Throw<InvalidFieldValueException>();
+        }
+        else
+        {
+            act.Should().NotThrow().Which.Should().Be(wire);
+        }
+    }
+
     [Fact]
     public void Load_leaves_the_callers_stream_open_and_readable()
     {
