@@ -100,7 +100,13 @@ public class TZTimeOnly_t : DateTimeTypeBase
             ).AddTicks(result.Ticks % TimeSpan.TicksPerMillisecond);
         }
 
-        WireValueRoundTrip.Capture(value, _formatStrings, anchored, out _originalWireValue, out _parsedUtcValue);
+        // SetWireValue validates after this returns and keeps the earlier value when it rejects this
+        // one. Capture only a value it will commit, so the earlier value keeps its cached spelling.
+        // A null is left out too: a required parameter rejects it.
+        if (anchored is not null && ValidateValue(anchored, isRequired: false).IsValid)
+        {
+            WireValueRoundTrip.Capture(value, _formatStrings, anchored, out _originalWireValue, out _parsedUtcValue);
+        }
 
         return anchored;
     }
