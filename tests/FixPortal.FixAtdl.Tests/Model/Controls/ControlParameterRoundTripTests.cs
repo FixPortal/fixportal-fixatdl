@@ -63,9 +63,11 @@ public class ControlParameterRoundTripTests
     [InlineData(typeof(LocalMktDate_t), "20260601", "16:00:00")]
     [InlineData(typeof(TZTimestamp_t), "20260601-12:00:00Z", "16:00:00")]
     [InlineData(typeof(TZTimestamp_t), "20260601-12:00:00Z", "16:00:00-05:00")]
+    [InlineData(typeof(TZTimestamp_t), "20260601-12:00:00Z", "23:30:00-05:00")] // next day in UTC
     public void Text_control_time_of_day_is_rejected_by_a_date_bearing_parameter(Type type, string earlier, string text)
     {
-        foreach (TextControlBase control in new TextControlBase[] { new TextField_t("tf"), new HiddenField_t("hf") })
+        TextControlBase[] controls = [new TextField_t("tf"), new HiddenField_t("hf"), new Label_t("lb")];
+        foreach (TextControlBase control in controls)
         {
             var parameter = NewParameter(type);
             parameter.WireValue = earlier;
@@ -115,7 +117,7 @@ public class ControlParameterRoundTripTests
     [Theory]
     [InlineData(typeof(UTCTimeOnly_t), "16:00:00")]
     [InlineData(typeof(TZTimeOnly_t), "16:00:00Z")]
-    [InlineData(typeof(ConsumerTimeOnly), "16:00:00")]
+    [InlineData(typeof(ConsumerTimeOnly), "daily 16:00:00")]
     public void Text_control_time_of_day_is_accepted_by_a_time_only_parameter(Type type, string expectedWire)
     {
         var parameter = NewParameter(type);
@@ -126,12 +128,29 @@ public class ControlParameterRoundTripTests
         parameter.WireValue.Should().Be(expectedWire);
     }
 
+    // A time-only type's bound applies by time of day, whatever date the bound text carries.
+    [Fact]
+    public void Dated_maximum_applies_by_time_of_day_to_a_time_only_type_declared_outside_the_library()
+    {
+        var parameter = new Parameter_t<ConsumerTimeOnly>("P");
+        parameter.Value.MaxValueText = "20260601-17:00:00";
+        var control = new TextField_t("tf");
+
+        control.SetValue("16:00:00");
+        parameter.SetValueFromControl(control).IsValid.Should().BeTrue();
+
+        control.SetValue("18:00:00");
+        parameter.SetValueFromControl(control).IsValid.Should().BeFalse();
+    }
+
     private static IParameter NewParameter(Type type) =>
         (IParameter)Activator.CreateInstance(typeof(Parameter_t<>).MakeGenericType(type), "P")!;
 
-    private sealed class ConsumerTimeOnly : DateTimeTypeBase
+    // Stands in for a type declared outside the library. The quoted word in its format holds a
+    // 'y' and a 'd' that are text, not a year or a day.
+    internal sealed class ConsumerTimeOnly : DateTimeTypeBase
     {
-        protected override string[] GetDateTimeFormatStrings() => ["HH:mm:ss"];
+        protected override string[] GetDateTimeFormatStrings() => ["'daily' HH:mm:ss"];
 
         protected override string GetHumanReadableTypeName() => "time";
     }

@@ -86,8 +86,12 @@ public abstract partial class DateTimeTypeBase : AtdlValueType<DateTime>, IContr
     /// Indicates whether this type represents a time-only value.
     /// </summary>
     /// <remarks>Read from the emission format (the first format string), so a type declared outside
-    /// this assembly, which cannot override an internal member, is classified too.</remarks>
-    internal virtual bool IsTimeOnlyType => !GetDateTimeFormatStrings()[0].Contains('y');
+    /// this assembly, which cannot override an internal member, is classified too. A format with no
+    /// date part writes two dates alike; 400 days apart changes the year, month, day and weekday.</remarks>
+    internal virtual bool IsTimeOnlyType =>
+        GetDateTimeFormatStrings() is [var format, ..]
+        && DateTime.UnixEpoch.ToString(format, CultureInfo.InvariantCulture)
+            == DateTime.UnixEpoch.AddDays(400).ToString(format, CultureInfo.InvariantCulture);
 
     /// <summary>Deserialization-only round-trip of the raw <c>maxValue</c> attribute text, parsed with
     /// time-only awareness on set (C2). Assigning <see cref="MaxValue"/> directly clears this raw text.
@@ -398,8 +402,8 @@ public abstract partial class DateTimeTypeBase : AtdlValueType<DateTime>, IContr
         // date-bearing type would emit that date, so reject it, as the wire path already does.
         // The text test lets a literal 0001-01-01 date through, which the wire accepts.
         if (
-            !IsTimeOnlyType
-            && converted?.Date == DateTime.MinValue
+            converted?.Date == DateTime.MinValue
+            && !IsTimeOnlyType
             && value.ToString(hostParameter) is { } text
             && FixDateTime.IsTimeOnlyText(text)
         )
@@ -420,12 +424,12 @@ public abstract partial class DateTimeTypeBase : AtdlValueType<DateTime>, IContr
     {
         // shortcut: only the parsed value reaches this setter, so a literal 0001-01-01 constant is
         // rejected too; carry the constValue text, as MaxValueText does, if year-1 constants ever matter.
-        if (!IsTimeOnlyType && value?.Date == DateTime.MinValue)
+        if (value?.Date == DateTime.MinValue && !IsTimeOnlyType)
         {
             throw ThrowHelper.New<InvalidFieldValueException>(
                 this,
                 ErrorMessages.InvalidDateOrTimeValue,
-                value.Value.TimeOfDay
+                ConvertToWireValueFormat(value)
             );
         }
 

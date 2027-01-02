@@ -377,7 +377,8 @@ public class DateTimeTypeTests
     }
 
     // A time-of-day constValue parses to the 0001-01-01 sentinel date. A date-bearing type would
-    // emit that date, so the assignment is refused. A time-only type keeps it.
+    // emit that date, so the assignment is refused, and the message shows the date. A time-only
+    // type keeps it. The last row is a time-only type declared outside the library.
     [Theory]
     [InlineData(typeof(UTCTimestamp_t), false)]
     [InlineData(typeof(UTCDateOnly_t), false)]
@@ -385,6 +386,7 @@ public class DateTimeTypeTests
     [InlineData(typeof(TZTimestamp_t), false)]
     [InlineData(typeof(UTCTimeOnly_t), true)]
     [InlineData(typeof(TZTimeOnly_t), true)]
+    [InlineData(typeof(Controls.ControlParameterRoundTripTests.ConsumerTimeOnly), true)]
     public void Time_of_day_constValue_is_kept_only_by_a_time_only_type(Type type, bool kept)
     {
         var value = (DateTimeTypeBase)Activator.CreateInstance(type)!;
@@ -399,7 +401,7 @@ public class DateTimeTypeTests
         }
         else
         {
-            act.Should().Throw<InvalidFieldValueException>();
+            act.Should().Throw<InvalidFieldValueException>().WithMessage("*'00010101*");
         }
     }
 

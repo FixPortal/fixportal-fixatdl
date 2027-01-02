@@ -27,12 +27,14 @@ retired with the pre-release history.
   so the value still in place was emitted in canonical `Z` form.
 - `UTCTimestamp_t`, `UTCDateOnly_t`, `LocalMktDate_t`, and `TZTimestamp_t` reject text in a FIX
   time-of-day format from a control, as they already do on the wire, and throw
-  `InvalidFieldValueException` when a time-of-day `constValue` is assigned. Both used to be
+  `InvalidFieldValueException` when a `constValue` in that format is assigned. Both used to be
   accepted and emitted on the date `0001-01-01`: `16:00:00` for a `UTCTimestamp_t` went out as
   `00010101-16:00:00`. A `constValue` dated `0001-01-01` is rejected as well. A looser spelling
-  such as `4:00 PM` in a control is still read as a time on the host's current date.
+  such as `4:00 PM`, in a control or as a `constValue`, is still read as a time on the host's
+  current date.
 - A type derived from `DateTimeTypeBase` outside the package is classified as time-only when
-  its first format string carries no year. It used to be treated as date-bearing.
+  its first format string writes no date part, so its `minValue` and `maxValue` apply by time
+  of day. It used to be treated as date-bearing.
 
 ## [1.4.0] — 2026-10-07
 
