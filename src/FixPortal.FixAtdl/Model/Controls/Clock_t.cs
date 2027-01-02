@@ -248,8 +248,8 @@ public class Clock_t : InitializableControl<InitValueClock?>
             else if (TryCreateDateLessInitValue(value, out InitValueClock? dateLess))
             {
                 // A bare or offset-bearing time-of-day (e.g. "08:00:00", "08:00:00-05:00") has no date
-                // component, so FixDateTime.TryParse would anchor it to the host's "today" at UTC instead
-                // of the market's "today" in localMktTz. Route it through the same zone-aware resolution
+                // component, so the FixDateTime.TryParse branch below would put it on the clock's UTC date
+                // instead of the market's "today" in localMktTz. Route it through the same zone-aware resolution
                 // the identical literal receives as an initValue (#R14).
                 _value = ResolveMarketLocalValue(dateLess, Clock.GetCurrentInstant());
             }

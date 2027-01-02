@@ -193,6 +193,8 @@ public class EditValueConverterTests
     [InlineData("09:30:00")]
     [InlineData("9:30:00")]
     [InlineData("9:30 AM")]
+    [InlineData("4:30 AM -05:00")]
+    [InlineData("Monday 9:30 AM")]
     public void Converts_time_only_value_to_datetime_prototype_date(string value)
     {
         IComparable result = EditValueConverter.ConvertToComparableType(
